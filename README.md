@@ -1,97 +1,29 @@
-# SkillSwap — Student Skill Exchange Platform
+# SkillSwap – Student Skill Exchange Platform
 
-SkillSwap is a Java 17 / Spring Boot / Thymeleaf / MySQL web application for students to exchange skills without money.
+Java 17, Spring Boot 3.4.5, Thymeleaf, Spring Security, Spring Data JPA and MySQL 8.
 
 ## Features
-- Responsive landing page and member registration/login (BCrypt password hashing).
-- Skill marketplace with keyword search and skill category, level and learning-mode details.
-- Publish a skill you can teach and describe what you want to learn in return.
-- Send learning requests with an optional introduction message.
-- Offer owners can accept or decline incoming requests.
-- Prevents requesting your own offer and prevents duplicate requests for the same offer.
-- Learner profile with headline, location/campus, interests, offered skills and learning goals.
-- Dashboard showing community counts, personal offers and incoming/outgoing requests.
-- MySQL persistence; Hibernate creates/updates application tables.
-- Dockerfile and Render Blueprint for deployment.
+- Student registration and login with BCrypt password hashing
+- Skill marketplace with keyword/category/level/mode filters
+- Publish skills to teach and skills you want to learn
+- Send learning requests and accept/decline incoming requests
+- Personal dashboard and editable learner profile
+- Persistent MySQL storage
 
-## Deploy to Render (important)
+## Render deployment
+1. Extract this ZIP. The files `render.yaml`, `pom.xml`, and `Dockerfile` must be at the repository root.
+2. Replace the contents of your GitHub repository's `main` branch with the CONTENTS of this folder (not the containing folder).
+3. Confirm `render.yaml` appears on the repository's main page.
+4. In Render, create a Blueprint from that repository and branch `main`.
+5. The Blueprint defines a private MySQL service (`skillswap-mysql`) and a public web service (`skillswap`). Both are in Singapore. The MySQL service uses a persistent disk and a Starter plan; this is not free. Check Render pricing before confirming creation.
+6. Wait for `skillswap-mysql` to become Live, then the web service will connect to `skillswap-mysql:3306` over Render's private network.
+7. Open the public `onrender.com` URL shown by the web service.
 
-The repository root must contain `render.yaml`, `Dockerfile`, `Dockerfile.mysql`, `pom.xml`, and `src/`.
+## Important
+- A ZIP cannot create a database inside an already-existing Render service by itself. The MySQL service must actually be created and running by the Blueprint.
+- If you already created a separate MySQL service, do not create a duplicate blindly. Check that its service name is `skillswap-mysql`, it is in Singapore, and it is Live.
+- Never commit database passwords to GitHub. Render generates the MySQL passwords and passes the app user credentials to the web service.
+- The first deploy can take several minutes while Maven builds and MySQL initializes.
 
-1. Push the **contents** of this `SkillSwap` folder to the root of your GitHub repository (not inside another nested `SkillSwap/SkillSwap` folder).
-2. In Render, choose **New → Blueprint**, connect that repository, and select the branch containing `render.yaml` (usually `main`).
-3. Review the Blueprint resources and costs before confirming. The Blueprint creates:
-   - `skillswap`: the public Java web service (free plan).
-   - `skillswap-mysql`: a private MySQL 8 service with a 10 GB persistent disk. Render's self-hosted MySQL setup requires a paid private-service plan and persistent storage; it is not a free MySQL database.
-4. Wait for the MySQL service to become reachable. The Java Docker container waits for the MySQL TCP port before starting Spring Boot.
-5. Wait for the Java service to finish building and become **Live**. Open its `onrender.com` URL.
-6. Register a new account and test publishing an offer, discovering offers, sending a request and accepting/declining a request.
-
-The Blueprint wires database host, database name, username and generated password between the two Render services. Do not manually paste passwords into GitHub. Do not delete the MySQL service or its persistent disk after creating it, or stored records may be lost.
-
-## Run locally on Windows
-
-Requirements: JDK 17+ and MySQL 8+.
-
-1. Start MySQL and create the database `skillswap`.
-2. Set these environment variables in the terminal (replace the password):
-
-```powershell
-$env:DB_HOST="localhost"
-$env:DB_PORT="3306"
-$env:DB_NAME="skillswap"
-$env:DB_USERNAME="root"
-$env:DB_PASSWORD="your_mysql_password"
-$env:DB_USE_SSL="false"
-```
-
-3. Open a terminal in the folder containing `pom.xml` and run:
-
-```powershell
-mvn spring-boot:run
-```
-
-4. Open `http://localhost:8080`.
-
-In IntelliJ IDEA, open the folder containing `pom.xml`, allow Maven to import dependencies, then run `SkillSwapApplication`.
-
-## Database and configuration
-
-- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` configure MySQL.
-- `PORT` is supplied by Render; locally the app defaults to port 8080.
-- `spring.jpa.hibernate.ddl-auto=update` creates/updates tables automatically. For production systems, use managed schema migrations and backups.
-- The application uses MySQL, not PostgreSQL.
-
-## Project structure
-
-```text
-SkillSwap/
-├── Dockerfile
-├── Dockerfile.mysql
-├── render.yaml
-├── pom.xml
-└── src/main/
-    ├── java/com/skillswap/
-    │   ├── SkillSwapApplication.java
-    │   ├── config/SecurityConfig.java
-    │   ├── controller/WebController.java
-    │   ├── model/
-    │   ├── repo/
-    │   └── service/
-    └── resources/
-        ├── application.properties
-        ├── static/css/style.css
-        └── templates/
-```
-
-## Troubleshooting
-
-- **`render.yaml` not found:** it must be at the root of the GitHub branch selected in Render, beside `pom.xml` and `Dockerfile`.
-- **Communications link failure:** confirm both Render services are in the same workspace and region, the MySQL service is Live, and the web service has the generated `DB_HOST`, `DB_USERNAME`, and `DB_PASSWORD` references from the Blueprint. Redeploy the web service after correcting environment variables.
-- **MySQL startup:** the web container waits up to 9 minutes for the private MySQL port. If it times out, inspect the MySQL service logs first.
-- **Build errors:** inspect Render build logs; the Docker build runs Maven with Java 17.
-- **Java version:** the build and runtime images use Java 17.
-
-## Project explanation
-
-A student registers and logs in, publishes a skill offer, and explores other students' offers. A learner can send a request to an offer owner. The owner can accept or decline it from the dashboard. Profiles describe interests and learning goals. The application stores users, skill offers and learning requests in MySQL.
+## Local run
+Requires JDK 17+ and MySQL 8+. Create database `skillswap`, then set `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=skillswap`, `DB_USERNAME` and `DB_PASSWORD`. Run `mvn spring-boot:run`, then open `http://localhost:8080`.
